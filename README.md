@@ -63,7 +63,7 @@ When the plugin uses a custom Host state path, pass it explicitly:
 dsh-auth-lock-reset --path /absolute/path/auth-lock.json --yes
 ```
 
-The command refuses to change anything without `--yes`, is idempotent when the file is already absent, and must be followed by a DSH restart so the in-memory verifier and all sessions disappear.
+The command refuses to change anything without `--yes`, is idempotent when the file is already absent, and must be followed by a DSH restart so the in-memory verifier and all sessions disappear. The locked login screen displays this recovery sequence so a user who has forgotten the password knows that reset requires access to the computer running DSH.
 
 ## Public boot resources
 
