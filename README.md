@@ -22,6 +22,7 @@ Auth Lock depends only on the DSH WebServer policy extension point. It does not 
 - WebSocket policy covering DSH live connections through the upgrade waterfall.
 - Responsive desktop, tablet, and phone layouts, including safe-area padding and mobile bottom-sheet presentation.
 - Immediate Host logout and lock from a compact right-edge control rail that stays clear of the conversation header.
+- Automatic page reload after setup or login so API, SSE, and WebSocket clients restart with the new Host cookie instead of retaining a failed pre-authentication connection.
 
 ## Install
 
