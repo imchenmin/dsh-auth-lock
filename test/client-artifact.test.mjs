@@ -11,8 +11,13 @@ test('client artifact restarts transports and preserves protected page returns',
   assert.match(client, /finishAuthentication\(\)/)
 })
 
-test('client artifact exposes password recovery and 4–16 character UI bounds', () => {
-  assert.match(client, /dsh plugin --profile web exec dsh-auth-lock-reset --yes/)
+test('client artifact exposes incompatible-version uninstall guidance', () => {
+  assert.match(client, /Auth Lock 与当前 DSH 不兼容/)
+  assert.match(client, /dsh plugin --profile web remove dsh-auth-lock/)
+  assert.match(client, /继续使用 DSH（无认证）/)
+})
+
+test('client artifact exposes password recovery and 4–16 character UI bounds', () => {  assert.match(client, /dsh plugin --profile web exec dsh-auth-lock-reset --yes/)
   assert.match(client, /password\.input\.minLength = 4/)
   assert.match(client, /password\.input\.maxLength = 16/)
   assert.match(client, /新密码需要包含 4 到 16 个字符/)

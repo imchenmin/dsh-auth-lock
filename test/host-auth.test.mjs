@@ -10,11 +10,15 @@ const execFileAsync = promisify(execFile)
 import { apply } from '../lib/index.js'
 
 class FakeContext {
-  constructor() {
+  constructor({ compatible = true } = {}) {
     this.effects = []
     this.listeners = new Map()
+    this.logs = []
+    this.logger = {
+      error: message => { this.logs.push(String(message)) },
+    }
     this.webServer = {
-      policyWaterfalls: true,
+      policyWaterfalls: compatible,
       route: undefined,
       register: route => { this.webServer.route = route; return () => { this.webServer.route = undefined } },
     }
@@ -72,6 +76,30 @@ function cookieFrom(res) {
   return res.headers['set-cookie'].split(';', 1)[0]
 }
 
+test('incompatible DSH stays available and exposes uninstall guidance', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-incompatible-'))
+  const ctx = new FakeContext({ compatible: false })
+  try {
+    await apply(ctx, { path: join(root, 'auth.json') })
+    assert.equal(ctx.listeners.has('webserver/request'), false)
+    assert.equal(ctx.listeners.has('webserver/upgrade'), false)
+    assert.match(ctx.logs.join('\n'), /dsh plugin --profile web remove dsh-auth-lock/)
+    const status = await route(ctx, request('/auth-lock/status', { origin: undefined }))
+    assert.equal(status.status, 200)
+    assert.deepEqual(JSON.parse(status.body), {
+      compatible: false,
+      configured: false,
+      authenticated: false,
+      idleMinutes: 10,
+    })
+    const setup = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '2468' } }))
+    assert.equal(setup.status, 503)
+  } finally {
+    await ctx.dispose()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('Host setup, login, HTTP policy, settings, and logout', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-'))
   const path = join(root, 'auth.json')
@@ -80,7 +108,7 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     await apply(ctx, { path })
     const status = await route(ctx, request('/auth-lock/status', { origin: undefined }))
     assert.equal(status.status, 200)
-    assert.deepEqual(JSON.parse(status.body), { configured: false, authenticated: false, idleMinutes: 10 })
+    assert.deepEqual(JSON.parse(status.body), { compatible: true, configured: false, authenticated: false, idleMinutes: 10 })
 
     const rejectedOrigin = await route(ctx, request('/auth-lock/setup', { method: 'POST', origin: 'https://evil.example', body: { password: '2468' } }))
     assert.equal(rejectedOrigin.status, 403)

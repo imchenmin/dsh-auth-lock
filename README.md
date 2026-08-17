@@ -10,7 +10,7 @@
 `dsh-auth-lock` 是一个双端 DSH 插件：Host 入口负责密码验证、Cookie Session 和 WebServer 策略；浏览器入口负责首次设置、登录、修改密码、自动锁定和响应式界面。
 
 > [!IMPORTANT]
-> 本插件要求 DSH WebServer 提供 `webserver/request` 与 `webserver/upgrade` Cordis waterfall。若当前 DSH 版本没有这两个扩展点，插件会拒绝启动，而不是降级成仅遮挡页面的假认证。
+> 本插件要求 DSH WebServer 提供 `webserver/request` 与 `webserver/upgrade` Cordis waterfall。若当前 DSH 版本没有这两个扩展点，Auth Lock 会保持停用，不注册任何认证策略，也不会影响 DSH 正常启动。页面和 Host 日志会明确提示当前没有认证保护，并给出卸载命令 `dsh plugin --profile web remove dsh-auth-lock`。
 
 ## 功能
 
@@ -51,7 +51,7 @@ Auth Lock 只依赖 DSH WebServer 的通用策略扩展点，不导入或配置�
 ## 兼容性
 
 - Node.js：`^22.19.0 || >=24.0.0`
-- DSH：需要包含 WebServer policy waterfalls 的版本或构建
+- DSH：认证功能需要包含 WebServer policy waterfalls 的版本或构建；旧版 DSH 可正常启动，但插件保持停用并提示卸载
 - 浏览器：支持现代 JavaScript、Cookie 和 CSS `env(safe-area-inset-*)`
 - 平台：macOS、Linux，以及 DSH 支持的其他 Node Host
 
@@ -108,7 +108,15 @@ dsh web
   name: dsh-auth-lock
 ```
 
-重启 `dsh web` 并在运行 DSH 的电脑上通过 `http://127.0.0.1:<port>` 打开页面完成首次设置。首次设置成功后，才从手机、隧道或反向代理地址登录。
+如果页面提示当前 DSH 不兼容，请先继续使用未受 Auth Lock 保护的 DSH，并执行：
+
+```sh
+dsh plugin --profile web remove dsh-auth-lock
+```
+
+然后重启 `dsh web`。不要把不兼容状态误认为已经受到密码保护。
+
+兼容版本中，重启 `dsh web` 并在运行 DSH 的电脑上通过 `http://127.0.0.1:<port>` 打开页面完成首次设置。首次设置成功后，才从手机、隧道或反向代理地址登录。
 
 ## 使用
 
