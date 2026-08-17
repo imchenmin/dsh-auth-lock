@@ -36,7 +36,7 @@ class FakeContext {
   }
 }
 
-function request(url, { method = 'GET', cookie, origin = 'http://127.0.0.1:3080', body } = {}) {
+function request(url, { method = 'GET', cookie, origin = 'http://127.0.0.1:3080', accept, body } = {}) {
   const payload = body === undefined ? [] : [Buffer.from(JSON.stringify(body))]
   return {
     url,
@@ -44,6 +44,7 @@ function request(url, { method = 'GET', cookie, origin = 'http://127.0.0.1:3080'
     headers: {
       host: '127.0.0.1:3080',
       ...(origin === undefined ? {} : { origin }),
+      ...(accept === undefined ? {} : { accept }),
       ...(cookie === undefined ? {} : { cookie }),
     },
     socket: { remoteAddress: '127.0.0.1', encrypted: false },
@@ -103,6 +104,12 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     assert.equal(denied.status, 401)
     assert.equal(delegated, false)
 
+    const htmlDenied = response()
+    await requestPolicy(request('/independent/page?view=mobile', { origin: undefined, accept: 'text/html' }), htmlDenied, async () => { delegated = true })
+    assert.equal(htmlDenied.status, 302)
+    assert.equal(htmlDenied.headers.location, '/?authReturn=%2Findependent%2Fpage%3Fview%3Dmobile')
+    assert.equal(delegated, false)
+
     const allowed = response()
     await requestPolicy(request('/api/sessions', { origin: undefined, cookie }), allowed, async () => { delegated = true })
     assert.equal(delegated, true)
@@ -120,6 +127,8 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     const login = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '2468' } }))
     assert.equal(login.status, 200)
 
+    const tooShortChange = await route(ctx, request('/auth-lock/password', { method: 'POST', cookie, body: { currentPassword: '2468', newPassword: '123' } }))
+    assert.equal(tooShortChange.status, 400)
     const wrongChange = await route(ctx, request('/auth-lock/password', { method: 'POST', cookie, body: { currentPassword: '0000', newPassword: '1357' } }))
     assert.equal(wrongChange.status, 401)
     const changed = await route(ctx, request('/auth-lock/password', { method: 'POST', cookie, body: { currentPassword: '2468', newPassword: '1357' } }))

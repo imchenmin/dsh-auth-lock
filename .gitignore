@@ -1,0 +1,9 @@
+*.tgz
+.DS_Store
+node_modules/
+.npm-cache/
+coverage/
+.nyc_output/
+.env
+.env.*
+!.env.example

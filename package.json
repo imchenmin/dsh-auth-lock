@@ -1,7 +1,27 @@
 {
   "name": "dsh-auth-lock",
   "version": "0.1.0",
-  "description": "Host-authenticated password gate for the DSH Web GUI, API, and WebSockets",
+  "description": "Host-authenticated password gate for the DSH Web GUI, API, SSE, and WebSockets",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "authentication",
+    "password",
+    "websocket",
+    "security"
+  ],
+  "homepage": "https://github.com/chenminken/dsh-auth-lock#readme",
+  "bugs": {
+    "url": "https://github.com/chenminken/dsh-auth-lock/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chenminken/dsh-auth-lock.git"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24.0.0"
+  },
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -23,6 +43,7 @@
     }
   },
   "scripts": {
+    "check": "npm test && node --check lib/index.js && node --check lib/client.js && node --check bin/reset-password.js && npm_config_cache=.npm-cache npm pack --dry-run",
     "test": "node --test test/*.test.mjs"
   },
   "files": [
@@ -30,7 +51,14 @@
     "lib/index.js",
     "lib/client.js",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "MIT"
 }

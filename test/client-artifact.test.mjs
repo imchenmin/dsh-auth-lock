@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+
+const client = await readFile(new URL('../lib/client.js', import.meta.url), 'utf8')
+
+test('client artifact restarts transports and preserves protected page returns', () => {
+  assert.match(client, /function authReturnPath\(\)/)
+  assert.match(client, /window\.location\.replace\(target\)/)
+  assert.match(client, /window\.location\.reload\(\)/)
+  assert.match(client, /finishAuthentication\(\)/)
+})
+
+test('client artifact exposes password recovery and 4–16 character UI bounds', () => {
+  assert.match(client, /dsh plugin --profile web exec dsh-auth-lock-reset --yes/)
+  assert.match(client, /password\.input\.minLength = 4/)
+  assert.match(client, /password\.input\.maxLength = 16/)
+  assert.match(client, /新密码需要包含 4 到 16 个字符/)
+})
+
+test('client artifact remains independent from named remote-control plugins', () => {
+  for (const forbidden of ['remote-web-ui', '@linxin', '/m/api', 'dsh_pair']) {
+    assert.equal(client.includes(forbidden), false, `client artifact contains ${forbidden}`)
+  }
+})
