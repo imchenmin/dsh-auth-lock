@@ -21,6 +21,7 @@ let confirmed = false
 for (let index = 0; index < args.length; index += 1) {
   const arg = args[index]
   if (arg === '--help' || arg === '-h') { usage(); process.exit(0) }
+  if (arg === '--') continue
   if (arg === '--yes' || arg === '-y') { confirmed = true; continue }
   if (arg === '--path') {
     const value = args[index + 1]

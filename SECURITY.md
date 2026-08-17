@@ -37,6 +37,7 @@ The following are documented deployment limitations rather than vulnerabilities 
 
 ## Deployment guidance
 
+- Complete first-run password setup from the Host loopback address. Do not expose an unconfigured instance remotely.
 - Keep DSH bound to loopback when possible.
 - Use an HTTPS reverse proxy or an encrypted trusted tunnel for remote access.
 - Set `secureCookie: true` when TLS terminates before the DSH process.

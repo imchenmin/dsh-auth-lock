@@ -13,7 +13,10 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ### Security
 
-- Password-change attempts now share the login failure limiter.
+- First-run setup is restricted to loopback unless explicitly enabled for one bootstrap run.
+- Password-change attempts share the login failure limiter.
+- Expensive password derivations are serialized per remote address.
+- Only static client bundle paths remain public under `/plugins`; dynamic endpoints such as `/plugins/events` require authentication.
 
 ## [0.1.0] - 2026-08-17
 

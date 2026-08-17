@@ -36,7 +36,7 @@ class FakeContext {
   }
 }
 
-function request(url, { method = 'GET', cookie, origin = 'http://127.0.0.1:3080', accept, body } = {}) {
+function request(url, { method = 'GET', cookie, origin = 'http://127.0.0.1:3080', accept, remoteAddress = '127.0.0.1', body } = {}) {
   const payload = body === undefined ? [] : [Buffer.from(JSON.stringify(body))]
   return {
     url,
@@ -47,7 +47,7 @@ function request(url, { method = 'GET', cookie, origin = 'http://127.0.0.1:3080'
       ...(accept === undefined ? {} : { accept }),
       ...(cookie === undefined ? {} : { cookie }),
     },
-    socket: { remoteAddress: '127.0.0.1', encrypted: false },
+    socket: { remoteAddress, encrypted: false },
     async *[Symbol.asyncIterator]() { yield* payload },
   }
 }
@@ -84,6 +84,8 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
 
     const rejectedOrigin = await route(ctx, request('/auth-lock/setup', { method: 'POST', origin: 'https://evil.example', body: { password: '2468' } }))
     assert.equal(rejectedOrigin.status, 403)
+    const rejectedRemoteSetup = await route(ctx, request('/auth-lock/setup', { method: 'POST', remoteAddress: '100.64.0.2', body: { password: '2468' } }))
+    assert.equal(rejectedRemoteSetup.status, 403)
     const tooShort = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '123' } }))
     assert.equal(tooShort.status, 400)
     const tooLong = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '12345678901234567' } }))
@@ -155,6 +157,47 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
   }
 })
 
+test('concurrent failed logins consume the shared failure budget', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-limit-'))
+  const ctx = new FakeContext()
+  try {
+    await apply(ctx, { path: join(root, 'auth.json') })
+    await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '2468' } }))
+    const attempts = await Promise.all(Array.from({ length: 10 }, () =>
+      route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '0000' } }))))
+    const statuses = attempts.map(result => result.status)
+    assert.equal(statuses.filter(status => status === 401).length, 8)
+    assert.equal(statuses.filter(status => status === 429).length, 2)
+  } finally {
+    await ctx.dispose()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('public policy exposes only static client bundles under /plugins', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-public-'))
+  const ctx = new FakeContext()
+  try {
+    await apply(ctx, { path: join(root, 'auth.json') })
+    const middleware = ctx.listeners.get('webserver/request')
+    for (const path of ['/plugins/pkg/client.js', '/plugins/@scope/pkg/client.js.map']) {
+      let delegated = false
+      await middleware(request(path, { origin: undefined }), response(), async () => { delegated = true })
+      assert.equal(delegated, true)
+    }
+    for (const path of ['/plugins/events', '/plugins/pkg/private.json', '/plugins/pkg/other.js']) {
+      let delegated = false
+      const res = response()
+      await middleware(request(path, { origin: undefined }), res, async () => { delegated = true })
+      assert.equal(delegated, false)
+      assert.equal(res.status, 401)
+    }
+  } finally {
+    await ctx.dispose()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
 test('CLI reset removes an explicit Auth Lock state file', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-reset-'))
   const path = join(root, 'auth.json')
@@ -162,6 +205,7 @@ test('CLI reset removes an explicit Auth Lock state file', async () => {
     await writeFile(path, '{}', { mode: 0o600 })
     const { stdout } = await execFileAsync(process.execPath, [
       new URL('../bin/reset-password.js', import.meta.url).pathname,
+      '--',
       '--path', path,
       '--yes',
     ])

@@ -14,14 +14,15 @@
 
 ## 功能
 
-- 首次访问时设置 4–16 位密码，不做复杂度检查，允许纯数字 PIN。
+- 首次设置默认只允许从 DSH Host 的 loopback 连接完成，防止新实例被远程抢先注册。
+- 设置 4–16 位密码，不做复杂度检查，允许纯数字 PIN。
 - Node `scrypt` 密码派生：`N=32768`、`r=8`、`p=1`，随机 128-bit salt。
 - `timingSafeEqual` 恒定时间 verifier 比较，不保存明文密码。
 - 随机 256-bit Session Token；Host 内存只保留 token 的 SHA-256 key。
 - HttpOnly、SameSite=Strict Cookie；TLS 连接自动启用 `Secure`。
 - 默认 10 分钟无操作自动退出，可配置 1–1440 分钟。
 - 24 小时绝对 Session 上限。
-- 每个远端地址 15 分钟内最多 8 次密码失败。
+- 每个远端地址 15 分钟内最多 8 次密码失败；同一地址的高成本密码派生按队列串行执行。
 - 同源 `Origin` 校验和 16 KiB 请求体上限。
 - 修改密码时验证原密码，并撤销全部旧 Session。
 - 忘记密码时通过 DSH Profile 内的管理员命令重置。
@@ -107,7 +108,7 @@ dsh web
   name: dsh-auth-lock
 ```
 
-重启 `dsh web` 并刷新页面。首次访问会显示 Host 密码设置界面。
+重启 `dsh web` 并在运行 DSH 的电脑上通过 `http://127.0.0.1:<port>` 打开页面完成首次设置。首次设置成功后，才从手机、隧道或反向代理地址登录。
 
 ## 使用
 
@@ -189,6 +190,14 @@ $DSH_HOME/auth-lock.json
 ~/.dsh/auth-lock.json
 ```
 
+首次设置默认只允许 loopback 请求。对于无法在 Host 浏览器中完成设置的特殊部署，可以在**仅首次设置期间**使用环境变量：
+
+```sh
+DSH_AUTH_LOCK_ALLOW_REMOTE_SETUP=1 dsh web
+```
+
+设置成功后立即停止该进程，并在不带此变量的情况下重新启动。不要在长期远程部署中保留它。
+
 ## Host API
 
 | Method | Path | Purpose |
@@ -208,11 +217,12 @@ $DSH_HOME/auth-lock.json
 
 - SPA 根页面 `/`
 - `/assets/*`
-- `/plugins/*`
+- `/plugins/<plugin-id>/client.js`
+- `/plugins/<plugin-id>/client.js.map`
 - favicon 和 manifest
 - `/auth-lock/*` 登录接口
 
-其他未认证 HTML 页面会跳转到根登录页，并保留安全的站内返回路径。API 请求返回 401，HTTP upgrade 返回 401。
+其他未认证 HTML 页面会跳转到根登录页，并保留安全的站内返回路径。API 请求返回 401，HTTP upgrade 返回 401。`/plugins/events` 等动态插件端点不在公开白名单中。
 
 这意味着插件保护 DSH 数据和服务端操作，但不隐藏公开的 JavaScript 与 CSS 源资源。需要隐藏静态资源的部署应在 DSH 前配置带认证的 HTTPS 反向代理。
 
