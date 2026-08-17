@@ -8,6 +8,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Bilingual zh/en runtime dictionaries and a standalone **Access Lock** section in the DSH Settings panel.
 - Separate English `README.md` and Chinese `README.zh.md` documentation.
 - Incompatible DSH builds remain bootable and show explicit inactive/uninstall guidance instead of failing the Web profile.
 - GitHub project documentation, security policy, contribution guide, CI, and release metadata.

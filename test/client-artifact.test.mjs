@@ -11,6 +11,17 @@ test('client artifact restarts transports and preserves protected page returns',
   assert.match(client, /finishAuthentication\(\)/)
 })
 
+test('client artifact registers bilingual locale and a standalone settings section', () => {
+  assert.match(client, /const dictionaries = \{/)
+  assert.match(client, /zh: \{/)
+  assert.match(client, /en: \{/)
+  assert.match(client, /ctx\.locale\.register\(LOCALE_NS, dictionaries\)/)
+  assert.match(client, /ctx\.slots\.inject\("settings\.section"/)
+  assert.match(client, /id: "auth-lock"/)
+  assert.match(client, /nav: "访问锁"/)
+  assert.match(client, /nav: "Access Lock"/)
+})
+
 test('client artifact exposes incompatible-version uninstall guidance', () => {
   assert.match(client, /Auth Lock 与当前 DSH 不兼容/)
   assert.match(client, /dsh plugin --profile web remove dsh-auth-lock/)

@@ -126,12 +126,13 @@ On a compatible build, restart `dsh web`, open `http://127.0.0.1:<port>` on the 
 
 - First visit: create a 4–16 character password.
 - Later visits: enter the password to log in.
-- Right-edge control rail: open Auth Lock settings or log out and lock immediately.
+- The DSH Settings panel contains a standalone **Access Lock** section for timeout and password management.
+- The right-edge control rail keeps only the immediate lock action.
 - After login the page reloads automatically; if authentication started from another protected HTML page, the browser returns to that page.
 
 ### Change the password
 
-Open Auth Lock settings and enter:
+Open **Settings → Access Lock** and enter:
 
 1. the current password;
 2. the new password;
