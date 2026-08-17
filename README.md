@@ -8,7 +8,7 @@ This Host-authenticated version requires a DSH build whose `@deepseek-ai/dsh-hos
 
 ## Features
 
-- First-run Host password setup.
+- First-run Host password setup with a 4–16 character limit and no complexity rules.
 - Password verification with Node `scrypt` (`N=32768`, `r=8`, `p=1`), a random 128-bit salt, and constant-time verifier comparison.
 - Owner-only Host state at `$DSH_HOME/auth-lock.json` by default.
 - Random 256-bit opaque login tokens; only SHA-256 token keys are retained in Host memory.
@@ -19,7 +19,7 @@ This Host-authenticated version requires a DSH build whose `@deepseek-ai/dsh-hos
 - HTTP policy covering DSH API requests through the WebServer request waterfall.
 - WebSocket policy covering DSH live connections through the upgrade waterfall.
 - Responsive desktop, tablet, and phone layouts, including safe-area padding and mobile bottom-sheet presentation.
-- Immediate Host logout and lock.
+- Immediate Host logout and lock from a compact right-edge control rail that stays clear of the conversation header.
 
 ## Install
 

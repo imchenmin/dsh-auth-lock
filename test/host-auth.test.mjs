@@ -77,16 +77,20 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     assert.equal(status.status, 200)
     assert.deepEqual(JSON.parse(status.body), { configured: false, authenticated: false, idleMinutes: 10 })
 
-    const rejectedOrigin = await route(ctx, request('/auth-lock/setup', { method: 'POST', origin: 'https://evil.example', body: { password: 'correct horse battery staple' } }))
+    const rejectedOrigin = await route(ctx, request('/auth-lock/setup', { method: 'POST', origin: 'https://evil.example', body: { password: '2468' } }))
     assert.equal(rejectedOrigin.status, 403)
+    const tooShort = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '123' } }))
+    assert.equal(tooShort.status, 400)
+    const tooLong = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '12345678901234567' } }))
+    assert.equal(tooLong.status, 400)
 
-    const setup = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: 'correct horse battery staple' } }))
+    const setup = await route(ctx, request('/auth-lock/setup', { method: 'POST', body: { password: '2468' } }))
     assert.equal(setup.status, 200)
     const cookie = cookieFrom(setup)
     assert.match(cookie, /^dsh_auth_lock=/)
     const stored = JSON.parse(await readFile(path, 'utf8'))
     assert.equal(stored.version, 1)
-    assert.notEqual(stored.verifier, 'correct horse battery staple')
+    assert.notEqual(stored.verifier, '2468')
 
     const requestPolicy = ctx.listeners.get('webserver/request')
     let delegated = false
@@ -101,7 +105,7 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
 
     const wrong = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: 'definitely wrong' } }))
     assert.equal(wrong.status, 401)
-    const login = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: 'correct horse battery staple' } }))
+    const login = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '2468' } }))
     assert.equal(login.status, 200)
 
     const settings = await route(ctx, request('/auth-lock/settings', { method: 'POST', cookie, body: { idleMinutes: 45 } }))
