@@ -103,6 +103,14 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     await requestPolicy(request('/api/sessions', { origin: undefined, cookie }), allowed, async () => { delegated = true })
     assert.equal(delegated, true)
 
+    // The policy is route-owner agnostic: any independently installed plugin
+    // receives the same Host authentication without a package dependency.
+    delegated = false
+    await requestPolicy(request('/independent-plugin/data', { origin: undefined }), response(), async () => { delegated = true })
+    assert.equal(delegated, false)
+    await requestPolicy(request('/independent-plugin/data', { origin: undefined, cookie }), response(), async () => { delegated = true })
+    assert.equal(delegated, true)
+
     const wrong = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: 'definitely wrong' } }))
     assert.equal(wrong.status, 401)
     const login = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '2468' } }))

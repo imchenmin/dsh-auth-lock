@@ -6,6 +6,8 @@
 
 This Host-authenticated version requires a DSH build whose `@deepseek-ai/dsh-host-webserver` exposes the `webserver/request` and `webserver/upgrade` Cordis waterfalls. The plugin fails to protect existing DSH routes on older builds that do not contain those extension points.
 
+Auth Lock depends only on the DSH WebServer policy extension point. It does not import, configure, or require a mobile, remote-control, pairing, API, or UI plugin. Every independently registered HTTP or upgrade route receives the same Host authentication policy automatically.
+
 ## Features
 
 - First-run Host password setup with a 4–16 character limit and no complexity rules.
