@@ -1,7 +1,7 @@
 {
   "name": "dsh-auth-lock",
   "version": "0.1.0",
-  "description": "Responsive password privacy lock for the DSH Web GUI",
+  "description": "Host-authenticated password gate for the DSH Web GUI, API, and WebSockets",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -14,14 +14,13 @@
       "patch": "./cordis.patch.yml"
     },
     "client": {
-      "inject": [
-        "@deepseek-ai/dsh-client-runtime",
-        "@deepseek-ai/dsh-client-ui-layout",
-        "@deepseek-ai/dsh-client-ui-settings"
-      ],
+      "inject": [],
       "platform": "web",
       "immediately": true
     }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
   },
   "files": [
     "lib/index.js",

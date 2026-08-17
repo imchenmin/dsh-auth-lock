@@ -1,4 +1,4 @@
-# Insert the Auth Lock browser plugin into the DSH Web roster.
+# Insert the dual-face Auth Lock Host and browser plugin into the DSH Web roster.
 - insert:
     - id: auth-lock
       name: dsh-auth-lock

@@ -1,18 +1,25 @@
 # dsh-auth-lock
 
-`dsh-auth-lock` adds a responsive privacy lock to the DSH Web GUI. It is intended for a locally hosted or trusted-network DSH installation where the main requirement is preventing casual access to visible project and conversation content when the browser is left unattended.
+`dsh-auth-lock` is a dual-face DSH plugin: its Host entry authenticates HTTP, API, and WebSocket access, while its browser entry provides responsive setup, login, settings, and manual-lock screens.
+
+## Requirements
+
+This Host-authenticated version requires a DSH build whose `@deepseek-ai/dsh-host-webserver` exposes the `webserver/request` and `webserver/upgrade` Cordis waterfalls. The plugin fails to protect existing DSH routes on older builds that do not contain those extension points.
 
 ## Features
 
-- First-run password creation before the DSH interface is exposed.
-- Password verification with PBKDF2-SHA-256 (210,000 iterations), a random 128-bit salt, and no plaintext password storage.
-- Automatic locking after a configurable period without pointer, keyboard, touch, or wheel activity. The default is 10 minutes.
-- Immediate lock button.
-- Lock scope:
-  - **Global** — protect every project and the no-project screen.
-  - **Primary project** — protect only the project selected when this scope is saved.
+- First-run Host password setup.
+- Password verification with Node `scrypt` (`N=32768`, `r=8`, `p=1`), a random 128-bit salt, and constant-time verifier comparison.
+- Owner-only Host state at `$DSH_HOME/auth-lock.json` by default.
+- Random 256-bit opaque login tokens; only SHA-256 token keys are retained in Host memory.
+- HttpOnly, SameSite=Strict authentication cookie.
+- Configurable idle expiration from 1 to 1440 minutes, with a 24-hour absolute session limit.
+- Login failure limiting per remote address: eight failures in a 15-minute window.
+- Same-origin validation for state-changing authentication routes.
+- HTTP policy covering DSH API requests through the WebServer request waterfall.
+- WebSocket policy covering DSH live connections through the upgrade waterfall.
 - Responsive desktop, tablet, and phone layouts, including safe-area padding and mobile bottom-sheet presentation.
-- Per-tab unlock state. Closing the tab or browser session requires unlocking again.
+- Immediate Host logout and lock.
 
 ## Install
 
@@ -22,34 +29,39 @@ Use an absolute path:
 dsh plugin --profile web add /absolute/path/to/dsh-auth-lock
 ```
 
-Restart `dsh web`, then refresh the existing DSH Web page. The first page load opens the password-creation screen.
+Restart `dsh web`, then refresh the existing DSH Web page. The first page load opens Host password setup.
 
-## Use
+## Host routes
 
-After unlocking, two controls appear in the upper-right corner:
+The Host entry owns these JSON routes:
 
-- **Gear** — open Auth Lock settings.
-- **Lock** — lock immediately.
+- `GET /auth-lock/status`
+- `POST /auth-lock/setup`
+- `POST /auth-lock/login`
+- `POST /auth-lock/logout`
+- `POST /auth-lock/settings`
 
-The settings screen controls whether the lock is enabled, the idle timeout (1–1440 minutes), the lock scope, the primary project, and password changes. Changing the password requires the current password.
+State-changing requests require a same-origin `Origin` header. Request bodies are limited to 16 KiB.
 
-## Storage
+## Public boot resources
 
-Configuration is stored in browser `localStorage` under `dsh.authLock.v1`. The value contains the salt, derived password hash, timeout, scope, and selected primary-project identifier. The current tab's unlocked state is stored in `sessionStorage` under `dsh.authLock.unlocked.v1`.
+The SPA shell, ordinary static assets, and client plugin bundles remain readable before login so the browser can load and display the login UI. DSH API calls and every HTTP upgrade require an authenticated Host session. This prevents project and conversation access through the normal DSH transports, but it does not hide the public JavaScript application code.
 
-Removing site data resets the lock and requires creating a new password.
+## Storage and sessions
+
+The Host stores only the password salt, verifier, and idle timeout in `$DSH_HOME/auth-lock.json`. The file is created under an owner-only directory with mode `0600` and replaced atomically.
+
+Login sessions are process-memory state. Restarting `dsh web` invalidates every session. Closing the browser does not immediately remove the Host session, but the cookie and Host idle/absolute limits bound reuse.
 
 ## Security boundary
 
-This release is a **browser privacy lock**, not server-side authentication or encryption:
-
-- It blocks and makes the DSH application root inert, but a user with browser developer tools can remove or alter client code and local storage.
+- The plugin authenticates DSH's built-in HTTP API and WebSocket transports when installed on a middleware-capable DSH build.
 - It does not encrypt project files, conversations, credentials, or network traffic.
-- It does not protect DSH HTTP or WebSocket endpoints from a separate client that can reach the server.
-- Do not expose `dsh web` directly to an untrusted network. Use loopback binding or place DSH behind a maintained HTTPS reverse proxy with real authentication when remote access is required.
-
-A true network login gate requires host-level middleware in DSH so index, plugin bundles, API routes, WebSockets, and static resources share one authenticated session. The current DSH web-server registry owns independent routes and does not expose a general middleware layer that an out-of-tree plugin can safely wrap.
+- Plain HTTP exposes login traffic to the network. Use loopback access or an HTTPS reverse proxy for remote or LAN deployments.
+- The `Secure` cookie attribute is enabled automatically on TLS sockets and can be forced with Host config `secureCookie: true` when TLS terminates before DSH.
+- The current implementation keeps sessions in one process and does not support clustering or shared session storage.
+- Static application and plugin resources are intentionally public so an unauthenticated browser can render login. Deployments that need source-resource confidentiality require an authenticated reverse proxy in front of DSH.
 
 ## Platform support
 
-The plugin targets the DSH Web GUI and modern browsers with Web Crypto (`crypto.subtle`), `inert`, CSS backdrop filters, and dynamic viewport units. It adapts to desktop and mobile browser viewports. Native mobile apps are outside this package; they can use the Web GUI through a trusted authenticated deployment.
+The browser entry targets modern desktop and mobile browsers. The Host entry requires Node's `scrypt`, timing-safe comparison, and the DSH WebServer policy waterfalls.
