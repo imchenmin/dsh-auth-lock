@@ -53,14 +53,14 @@ A forgotten password cannot be recovered from the stored `scrypt` verifier. The 
 
 ```sh
 # Stop dsh web first.
-dsh-auth-lock-reset --yes
+dsh plugin --profile web exec dsh-auth-lock-reset --yes
 # Restart dsh web, then create a new password in the browser.
 ```
 
 When the plugin uses a custom Host state path, pass it explicitly:
 
 ```sh
-dsh-auth-lock-reset --path /absolute/path/auth-lock.json --yes
+dsh plugin --profile web exec dsh-auth-lock-reset -- --path /absolute/path/auth-lock.json --yes
 ```
 
 The command refuses to change anything without `--yes`, is idempotent when the file is already absent, and must be followed by a DSH restart so the in-memory verifier and all sessions disappear. The locked login screen displays this recovery sequence so a user who has forgotten the password knows that reset requires access to the computer running DSH.
