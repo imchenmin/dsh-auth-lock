@@ -9,6 +9,9 @@
     "./client": "./lib/client.js",
     "./package.json": "./package.json"
   },
+  "bin": {
+    "dsh-auth-lock-reset": "./bin/reset-password.js"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -23,6 +26,7 @@
     "test": "node --test test/*.test.mjs"
   },
   "files": [
+    "bin/reset-password.js",
     "lib/index.js",
     "lib/client.js",
     "cordis.patch.yml",

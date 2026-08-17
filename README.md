@@ -42,9 +42,28 @@ The Host entry owns these JSON routes:
 - `POST /auth-lock/setup`
 - `POST /auth-lock/login`
 - `POST /auth-lock/logout`
+- `POST /auth-lock/password`
 - `POST /auth-lock/settings`
 
-State-changing requests require a same-origin `Origin` header. Request bodies are limited to 16 KiB.
+State-changing requests require a same-origin `Origin` header. Request bodies are limited to 16 KiB. The Settings screen changes the password only after the Host verifies the current password; a successful change revokes every previous login session and issues a fresh cookie to the requesting browser.
+
+## Forgotten-password reset
+
+A forgotten password cannot be recovered from the stored `scrypt` verifier. The package installs an administrator command that removes only the Auth Lock state file:
+
+```sh
+# Stop dsh web first.
+dsh-auth-lock-reset --yes
+# Restart dsh web, then create a new password in the browser.
+```
+
+When the plugin uses a custom Host state path, pass it explicitly:
+
+```sh
+dsh-auth-lock-reset --path /absolute/path/auth-lock.json --yes
+```
+
+The command refuses to change anything without `--yes`, is idempotent when the file is already absent, and must be followed by a DSH restart so the in-memory verifier and all sessions disappear.
 
 ## Public boot resources
 

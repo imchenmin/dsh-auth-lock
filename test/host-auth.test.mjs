@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { test } from 'node:test'
+
+const execFileAsync = promisify(execFile)
 import { apply } from '../lib/index.js'
 
 class FakeContext {
@@ -116,18 +120,45 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     const login = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '2468' } }))
     assert.equal(login.status, 200)
 
-    const settings = await route(ctx, request('/auth-lock/settings', { method: 'POST', cookie, body: { idleMinutes: 45 } }))
+    const wrongChange = await route(ctx, request('/auth-lock/password', { method: 'POST', cookie, body: { currentPassword: '0000', newPassword: '1357' } }))
+    assert.equal(wrongChange.status, 401)
+    const changed = await route(ctx, request('/auth-lock/password', { method: 'POST', cookie, body: { currentPassword: '2468', newPassword: '1357' } }))
+    assert.equal(changed.status, 200)
+    const changedCookie = cookieFrom(changed)
+    const oldLogin = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '2468' } }))
+    assert.equal(oldLogin.status, 401)
+    const newLogin = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '1357' } }))
+    assert.equal(newLogin.status, 200)
+
+    const settings = await route(ctx, request('/auth-lock/settings', { method: 'POST', cookie: changedCookie, body: { idleMinutes: 45 } }))
     assert.equal(settings.status, 200)
     assert.equal(JSON.parse((await readFile(path, 'utf8'))).idleMinutes, 45)
 
-    const logout = await route(ctx, request('/auth-lock/logout', { method: 'POST', cookie, body: {} }))
+    const logout = await route(ctx, request('/auth-lock/logout', { method: 'POST', cookie: changedCookie, body: {} }))
     assert.equal(logout.status, 200)
     assert.match(logout.headers['set-cookie'], /Max-Age=0/)
     delegated = false
-    await requestPolicy(request('/api/sessions', { origin: undefined, cookie }), response(), async () => { delegated = true })
+    await requestPolicy(request('/api/sessions', { origin: undefined, cookie: changedCookie }), response(), async () => { delegated = true })
     assert.equal(delegated, false)
   } finally {
     await ctx.dispose()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('CLI reset removes an explicit Auth Lock state file', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-reset-'))
+  const path = join(root, 'auth.json')
+  try {
+    await writeFile(path, '{}', { mode: 0o600 })
+    const { stdout } = await execFileAsync(process.execPath, [
+      new URL('../bin/reset-password.js', import.meta.url).pathname,
+      '--path', path,
+      '--yes',
+    ])
+    assert.match(stdout, /Removed Auth Lock state/)
+    await assert.rejects(readFile(path, 'utf8'), error => error.code === 'ENOENT')
+  } finally {
     await rm(root, { recursive: true, force: true })
   }
 })
