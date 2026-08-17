@@ -1,36 +1,38 @@
 # dsh-auth-lock
 
+English | [中文](README.zh.md)
+
 [![DSH Plugin](https://img.shields.io/badge/DSH-Plugin-4D6BFE?style=flat-square)](https://github.com/topics/dsh-plugin)
 [![CI](https://img.shields.io/github/actions/workflow/status/chenminken/dsh-auth-lock/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/chenminken/dsh-auth-lock/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/chenminken/dsh-auth-lock?style=flat-square)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 
-为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Web 部署提供 Host 端密码认证，统一保护 DSH API、SSE、WebSocket 以及第三方插件注册的服务端路由。
+Host-side password authentication for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Web deployments. It applies one authentication policy to the DSH API, SSE, WebSockets, and server routes registered by third-party plugins.
 
-`dsh-auth-lock` 是一个双端 DSH 插件：Host 入口负责密码验证、Cookie Session 和 WebServer 策略；浏览器入口负责首次设置、登录、修改密码、自动锁定和响应式界面。
+`dsh-auth-lock` is a dual-face DSH plugin: the Host entry owns password verification, Cookie sessions, and WebServer policy; the browser entry owns first-run setup, login, password changes, automatic locking, and responsive presentation.
 
 > [!IMPORTANT]
-> 本插件要求 DSH WebServer 提供 `webserver/request` 与 `webserver/upgrade` Cordis waterfall。若当前 DSH 版本没有这两个扩展点，Auth Lock 会保持停用，不注册任何认证策略，也不会影响 DSH 正常启动。页面和 Host 日志会明确提示当前没有认证保护，并给出卸载命令 `dsh plugin --profile web remove dsh-auth-lock`。
+> This plugin requires the DSH WebServer Cordis waterfalls `webserver/request` and `webserver/upgrade`. On an older DSH build, Auth Lock stays inactive and registers no authentication policy, while DSH continues to start normally. The page and Host log explicitly state that no authentication is active and show the uninstall command `dsh plugin --profile web remove dsh-auth-lock`.
 
-## 功能
+## Features
 
-- 首次设置默认只允许从 DSH Host 的 loopback 连接完成，防止新实例被远程抢先注册。
-- 设置 4–16 位密码，不做复杂度检查，允许纯数字 PIN。
-- Node `scrypt` 密码派生：`N=32768`、`r=8`、`p=1`，随机 128-bit salt。
-- `timingSafeEqual` 恒定时间 verifier 比较，不保存明文密码。
-- 随机 256-bit Session Token；Host 内存只保留 token 的 SHA-256 key。
-- HttpOnly、SameSite=Strict Cookie；TLS 连接自动启用 `Secure`。
-- 默认 10 分钟无操作自动退出，可配置 1–1440 分钟。
-- 24 小时绝对 Session 上限。
-- 每个远端地址 15 分钟内最多 8 次密码失败；同一地址的高成本密码派生按队列串行执行。
-- 同源 `Origin` 校验和 16 KiB 请求体上限。
-- 修改密码时验证原密码，并撤销全部旧 Session。
-- 忘记密码时通过 DSH Profile 内的管理员命令重置。
-- 桌面、平板和手机响应式登录界面。
-- 登录成功后自动重载或返回原始页面，重新建立 API、SSE 和 WebSocket 连接。
-- 与移动端、远程控制、配对和其他业务插件解耦；认证策略按 WebServer 路由统一生效。
+- First-run setup is loopback-only by default, preventing remote takeover of a new instance.
+- 4–16 character passwords with no complexity rule; numeric PINs are accepted.
+- Node `scrypt` password derivation with `N=32768`, `r=8`, `p=1`, and a random 128-bit salt.
+- Constant-time verifier comparison through `timingSafeEqual`; plaintext passwords are never stored.
+- Random 256-bit session tokens; Host memory retains only SHA-256 token keys.
+- HttpOnly, SameSite=Strict cookies; `Secure` is automatic on TLS sockets.
+- Ten-minute default idle expiration, configurable from 1 to 1440 minutes.
+- A 24-hour absolute session lifetime.
+- Eight failed password attempts per remote address in a 15-minute window; expensive derivations for one address run serially.
+- Same-origin `Origin` checks and a 16 KiB request-body limit.
+- Current-password verification for password changes, followed by revocation of all old sessions.
+- A DSH Profile administrator command for forgotten-password reset.
+- Responsive desktop, tablet, and phone login UI.
+- Automatic reload or return to the original page after login so API, SSE, and WebSocket clients reconnect with the new cookie.
+- No dependency on mobile, remote-control, pairing, or other business plugins; policy applies generically at the WebServer layer.
 
-## 安全模型
+## Security model
 
 ```text
 Browser / Mobile / Third-party route
@@ -46,117 +48,117 @@ Browser / Mobile / Third-party route
                    DSH / plugin route handler
 ```
 
-Auth Lock 只依赖 DSH WebServer 的通用策略扩展点，不导入或配置其他 UI、远程控制、移动端或配对插件。任何独立插件通过同一个 WebServer 注册的 HTTP、SSE 或 upgrade route，都会自动经过相同认证策略。
+Auth Lock depends only on the generic DSH WebServer policy extension point. It does not import or configure another UI, mobile, remote-control, or pairing plugin. HTTP, SSE, and upgrade routes independently registered on the same WebServer receive the same authentication policy automatically.
 
-## 兼容性
+## Compatibility
 
-- Node.js：`^22.19.0 || >=24.0.0`
-- DSH：认证功能需要包含 WebServer policy waterfalls 的版本或构建；旧版 DSH 可正常启动，但插件保持停用并提示卸载
-- 浏览器：支持现代 JavaScript、Cookie 和 CSS `env(safe-area-inset-*)`
-- 平台：macOS、Linux，以及 DSH 支持的其他 Node Host
+- Node.js: `^22.19.0 || >=24.0.0`
+- DSH: authentication requires a build containing the WebServer policy waterfalls; older builds still start, but the plugin stays inactive and recommends uninstalling
+- Browser: modern JavaScript, cookies, and CSS `env(safe-area-inset-*)`
+- Host platforms: macOS, Linux, and other Node hosts supported by DSH
 
-DeepSeek Harness 仍处于快速演进阶段，插件可能需要随 DSH 的扩展点变化更新。建议安装时锁定 Git commit 或使用明确版本。
+DeepSeek Harness is evolving rapidly and may introduce compatibility-breaking extension-point changes. Pin a Git commit or use an explicit release for long-lived deployments.
 
-## 安装
+## Installation
 
-### 从 GitHub 安装
+### GitHub
 
 ```sh
 dsh plugin --profile web add github:chenminken/dsh-auth-lock
 ```
 
-生产或长期部署建议锁定 commit：
+Pin a commit for production or long-lived deployments:
 
 ```sh
 dsh plugin --profile web add github:chenminken/dsh-auth-lock#COMMIT_SHA
 ```
 
-仓库直接包含已构建的 `lib/` 文件，因此 GitHub 安装不需要执行 `prepare`，也不需要配置 pnpm `allowBuilds`。
+The repository contains prebuilt `lib/` files, so GitHub installation does not run `prepare` and does not require pnpm `allowBuilds` configuration.
 
-### 从 npm 安装
+### npm
 
-发布到 npm 后：
+After the package is published to npm:
 
 ```sh
 dsh plugin --profile web add dsh-auth-lock
 ```
 
-### 从本地目录安装
+### Local checkout
 
 ```sh
 dsh plugin --profile web add /absolute/path/to/dsh-auth-lock
 ```
 
-### 从 tarball 安装
+### Tarball
 
 ```sh
 npm pack
 dsh plugin --profile web add ./dsh-auth-lock-0.1.0.tgz
 ```
 
-### 验证并启动
+### Verify and start
 
 ```sh
 dsh --profile web --dump-config
 dsh web
 ```
 
-确认配置中存在：
+Confirm that the composition contains:
 
 ```yaml
 - id: auth-lock
   name: dsh-auth-lock
 ```
 
-如果页面提示当前 DSH 不兼容，请先继续使用未受 Auth Lock 保护的 DSH，并执行：
+If the page reports an incompatible DSH version, continue using DSH without Auth Lock protection and uninstall the plugin:
 
 ```sh
 dsh plugin --profile web remove dsh-auth-lock
 ```
 
-然后重启 `dsh web`。不要把不兼容状态误认为已经受到密码保护。
+Restart `dsh web`. Do not interpret the incompatible state as active password protection.
 
-兼容版本中，重启 `dsh web` 并在运行 DSH 的电脑上通过 `http://127.0.0.1:<port>` 打开页面完成首次设置。首次设置成功后，才从手机、隧道或反向代理地址登录。
+On a compatible build, restart `dsh web`, open `http://127.0.0.1:<port>` on the computer running DSH, and complete first-run setup locally. Use phone, tunnel, or reverse-proxy addresses only after setup succeeds.
 
-## 使用
+## Usage
 
-### 登录与锁定
+### Login and lock
 
-- 首次打开：设置 4–16 位密码。
-- 后续打开：输入密码登录。
-- 右侧紧凑控制栏：打开设置或立即退出并锁定。
-- 登录后页面会自动重新加载；如果认证前访问的是受保护 HTML 页面，登录后会返回该页面。
+- First visit: create a 4–16 character password.
+- Later visits: enter the password to log in.
+- Right-edge control rail: open Auth Lock settings or log out and lock immediately.
+- After login the page reloads automatically; if authentication started from another protected HTML page, the browser returns to that page.
 
-### 修改密码
+### Change the password
 
-在 Auth Lock 设置界面填写：
+Open Auth Lock settings and enter:
 
-1. 当前密码；
-2. 新密码；
-3. 确认新密码；
-4. 点击保存。
+1. the current password;
+2. the new password;
+3. the new password again;
+4. **Save**.
 
-修改成功后，Host 会生成新 salt 和 verifier，撤销所有旧 Session，并为当前浏览器签发新的 Cookie。
+The Host creates a new salt and verifier, revokes all old sessions, and issues a fresh cookie to the current browser.
 
-### 忘记密码
+### Forgotten password
 
-密码 verifier 不可逆，无法找回原密码。请在运行 DSH 的电脑上执行管理员重置。
+The verifier is irreversible, so the original password cannot be recovered. Reset Auth Lock on the computer running DSH.
 
-先停止 `dsh web`，然后：
+Stop `dsh web`, then run:
 
 ```sh
 dsh plugin --profile web exec dsh-auth-lock-reset -- --yes
 ```
 
-重新启动：
+Restart DSH:
 
 ```sh
 dsh web
 ```
 
-下一次访问会重新进入密码设置流程。
+The next visit starts first-run password setup again.
 
-如果配置了自定义状态文件：
+For a custom state path:
 
 ```sh
 dsh plugin --profile web exec dsh-auth-lock-reset -- \
@@ -164,79 +166,79 @@ dsh plugin --profile web exec dsh-auth-lock-reset -- \
   --yes
 ```
 
-重置命令只删除 Auth Lock 状态文件，不删除 DSH Profile、会话、凭据、项目或其他插件数据。命令不带 `--yes` 时会拒绝执行。
+The command deletes only the Auth Lock state file. It does not remove the DSH Profile, sessions, credentials, projects, or other plugin data. It refuses to run without `--yes`.
 
-## 配置
+## Configuration
 
-插件 bundle 插入以下 Cordis row：
+The bundle inserts this Cordis row:
 
 ```yaml
 - id: auth-lock
   name: dsh-auth-lock
 ```
 
-可以在 Profile 的 `cordis.patch.yml` 中覆盖：
+Override it in the Profile `cordis.patch.yml`:
 
 ```yaml
 - id: auth-lock
   config:
-    # 自定义 Host 状态文件
+    # Custom Host state file
     path: /absolute/path/auth-lock.json
-    # TLS 在反向代理终止时，强制添加 Secure Cookie
+    # Force Secure cookies when TLS terminates at a reverse proxy
     secureCookie: true
 ```
 
-默认状态文件：
+The default state file is:
 
 ```text
 $DSH_HOME/auth-lock.json
 ```
 
-如果没有设置 `DSH_HOME`，默认是：
+Without `DSH_HOME`, the default is:
 
 ```text
 ~/.dsh/auth-lock.json
 ```
 
-首次设置默认只允许 loopback 请求。对于无法在 Host 浏览器中完成设置的特殊部署，可以在**仅首次设置期间**使用环境变量：
+First-run setup accepts loopback requests only. A deployment that cannot use a Host-local browser may temporarily enable remote setup for one bootstrap run:
 
 ```sh
 DSH_AUTH_LOCK_ALLOW_REMOTE_SETUP=1 dsh web
 ```
 
-设置成功后立即停止该进程，并在不带此变量的情况下重新启动。不要在长期远程部署中保留它。
+Stop that process immediately after setup and restart without the variable. Do not leave remote setup enabled in a long-running deployment.
 
 ## Host API
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/auth-lock/status` | 查询配置和登录状态 |
-| `POST` | `/auth-lock/setup` | 首次设置密码 |
-| `POST` | `/auth-lock/login` | 密码登录 |
-| `POST` | `/auth-lock/logout` | 注销当前 Session |
-| `POST` | `/auth-lock/password` | 使用原密码修改密码 |
-| `POST` | `/auth-lock/settings` | 修改自动退出时间 |
+| `GET` | `/auth-lock/status` | Read compatibility, setup, login, and idle-timeout status |
+| `POST` | `/auth-lock/setup` | Create the first password |
+| `POST` | `/auth-lock/login` | Log in with the password |
+| `POST` | `/auth-lock/logout` | Revoke the current session |
+| `POST` | `/auth-lock/password` | Change the password after verifying the current password |
+| `POST` | `/auth-lock/settings` | Change the idle timeout |
 
-所有状态修改请求都要求同源 `Origin`。API JSON 响应带 `Cache-Control: no-store`。
+All state-changing requests require a same-origin `Origin` header. JSON API responses use `Cache-Control: no-store`.
 
-## 公开资源
+## Public boot resources
 
-为了让未登录浏览器能够加载登录 UI，以下启动资源保持公开：
+The following resources remain public so an unauthenticated browser can render the login UI:
 
-- SPA 根页面 `/`
+- SPA root `/`
 - `/assets/*`
 - `/plugins/<plugin-id>/client.js`
 - `/plugins/<plugin-id>/client.js.map`
-- favicon 和 manifest
-- `/auth-lock/*` 登录接口
+- favicon and manifest
+- `/auth-lock/*` authentication routes
 
-其他未认证 HTML 页面会跳转到根登录页，并保留安全的站内返回路径。API 请求返回 401，HTTP upgrade 返回 401。`/plugins/events` 等动态插件端点不在公开白名单中。
+Other unauthenticated HTML pages redirect to the root login page with a safe same-origin return path. API requests receive 401 and HTTP upgrades receive 401. Dynamic plugin endpoints such as `/plugins/events` are not public.
 
-这意味着插件保护 DSH 数据和服务端操作，但不隐藏公开的 JavaScript 与 CSS 源资源。需要隐藏静态资源的部署应在 DSH 前配置带认证的 HTTPS 反向代理。
+Auth Lock protects DSH data and server-side operations, but it does not conceal public JavaScript and CSS resources. Deployments that require static-resource confidentiality need an authenticated HTTPS reverse proxy in front of DSH.
 
-## 数据与 Session
+## Data and sessions
 
-状态文件只保存：
+The state file stores only:
 
 ```json
 {
@@ -247,39 +249,39 @@ DSH_AUTH_LOCK_ALLOW_REMOTE_SETUP=1 dsh web
 }
 ```
 
-文件所在目录按 `0700` 创建，文件按 `0600` 创建，并通过随机临时文件替换。
+The parent directory is created with mode `0700`; the file is created with mode `0600` and replaced through a randomly named temporary file.
 
-登录 Session 只存在于当前 DSH 进程内：
+Login sessions exist only in the current DSH process:
 
-- 重启 `dsh web` 会使所有设备退出；
-- 修改密码会使所有旧 Session 失效；
-- 当前版本不支持集群或共享 Session 存储。
+- restarting `dsh web` logs out every device;
+- changing the password invalidates every old session;
+- the current release does not support clustering or shared session storage.
 
-## 安全边界
+## Security boundaries
 
-- 本插件不加密项目文件、会话、凭据或网络流量。
-- 通过 HTTP 远程访问会暴露密码和 Cookie；LAN、Tailscale 出口或公网部署应使用 HTTPS。
-- 如果 TLS 在反向代理终止，配置 `secureCookie: true`。
-- 4 位 PIN 的搜索空间很小；虽然有 scrypt 和失败限速，但面向不可信网络时建议使用更长密码。
-- 失败限速存储在单进程内，重启后清空。
-- 静态应用和插件资源有意公开，以便渲染登录 UI。
-- 本项目不是多用户系统，不提供用户名、角色、项目 ACL、OAuth、OIDC 或集群 Session。
+- Auth Lock does not encrypt project files, conversations, credentials, or network traffic.
+- Remote HTTP access exposes passwords and cookies. Use HTTPS for LAN, tunnel, or public deployments.
+- Set `secureCookie: true` when TLS terminates at a reverse proxy.
+- A four-character PIN has a small search space. Although `scrypt` and failure limiting apply, use a longer password on untrusted networks.
+- Failure-limit state is process-local and resets on restart.
+- Static application and plugin resources are intentionally public to render the login UI.
+- This is a single-user plugin. It does not provide usernames, roles, project ACLs, OAuth, OIDC, or clustered sessions.
 
-安全问题请参阅 [`SECURITY.md`](SECURITY.md)，不要在公开 Issue 中披露可利用细节。
+See [`SECURITY.md`](SECURITY.md) for vulnerability reporting. Do not publish exploitable details in a public Issue.
 
-## 卸载
+## Uninstall
 
 ```sh
 dsh plugin --profile web remove dsh-auth-lock
 ```
 
-卸载后可选择手动删除状态文件：
+Optionally remove the state file after uninstalling:
 
 ```sh
 rm "${DSH_HOME:-$HOME/.dsh}/auth-lock.json"
 ```
 
-## 开发
+## Development
 
 ```sh
 git clone https://github.com/chenminken/dsh-auth-lock.git
@@ -288,17 +290,17 @@ npm test
 npm run check
 ```
 
-发布前检查 tarball：
+Inspect the release payload before publishing:
 
 ```sh
 npm pack --dry-run
 ```
 
-项目使用预构建的原生 ESM Host 与 Client bundle，不需要运行时依赖。
+The project ships prebuilt native ESM Host and Client bundles and has no runtime dependencies.
 
-## 贡献
+## Contributing
 
-欢迎提交 Issue 和 Pull Request。开发与测试约定见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+Issues and pull requests are welcome. See [`CONTRIBUTING.md`](CONTRIBUTING.md) for development and test requirements.
 
 ## License
 

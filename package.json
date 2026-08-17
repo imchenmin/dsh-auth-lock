@@ -52,6 +52,7 @@
     "lib/client.js",
     "cordis.patch.yml",
     "README.md",
+    "README.zh.md",
     "LICENSE",
     "SECURITY.md",
     "CONTRIBUTING.md",

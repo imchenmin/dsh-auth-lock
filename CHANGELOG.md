@@ -8,6 +8,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Separate English `README.md` and Chinese `README.zh.md` documentation.
 - Incompatible DSH builds remain bootable and show explicit inactive/uninstall guidance instead of failing the Web profile.
 - GitHub project documentation, security policy, contribution guide, CI, and release metadata.
 - Safe return-to-page behavior for protected HTML routes after authentication.
