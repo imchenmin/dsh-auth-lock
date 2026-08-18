@@ -193,7 +193,7 @@ Override it in the Profile `cordis.patch.yml`:
     secureCookie: true
 ```
 
-`language` supports exactly `zh` and `en`; the default is `zh` (Chinese). It controls the Auth Lock login screen, lock guidance, quick-lock label, navigation label, and standalone Settings section. Restart `dsh web` after changing it.
+`language` supports exactly `zh` and `en`; the default is `zh` (Chinese). The value above is the first-run default. After creating the password, choose **中文** or **English** directly in **Settings → Access Lock** and save. Auth Lock persists the choice in its state file and reloads the browser so the login screen, lock guidance, quick-lock label, navigation label, and Settings section all switch together.
 
 The default state file is:
 

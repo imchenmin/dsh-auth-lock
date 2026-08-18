@@ -193,7 +193,7 @@ dsh plugin --profile web exec dsh-auth-lock-reset -- \
     secureCookie: true
 ```
 
-`language` 只支持 `zh` 和 `en`，默认值为 `zh`（中文）。它控制 Auth Lock 登录页、锁定提示、快捷锁定标签、设置导航名称和独立设置项目。修改后需要重启 `dsh web`。
+`language` 只支持 `zh` 和 `en`，默认值为 `zh`（中文）。上面的配置只决定首次设置时的默认语言。创建密码后，可以直接在**设置 → 访问锁**中选择**中文**或 **English** 并保存。Auth Lock 会把选择写入状态文件并自动刷新浏览器，使登录页、锁定提示、快捷锁定标签、设置导航名称和独立设置项目一起切换。
 
 默认状态文件：
 

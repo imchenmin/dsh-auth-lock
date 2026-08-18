@@ -188,9 +188,16 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     const newLogin = await route(ctx, request('/auth-lock/login', { method: 'POST', body: { password: '1357' } }))
     assert.equal(newLogin.status, 200)
 
-    const settings = await route(ctx, request('/auth-lock/settings', { method: 'POST', cookie: changedCookie, body: { idleMinutes: 45 } }))
+    const invalidLanguage = await route(ctx, request('/auth-lock/settings', { method: 'POST', cookie: changedCookie, body: { idleMinutes: 45, language: 'fr' } }))
+    assert.equal(invalidLanguage.status, 400)
+    const settings = await route(ctx, request('/auth-lock/settings', { method: 'POST', cookie: changedCookie, body: { idleMinutes: 45, language: 'en' } }))
     assert.equal(settings.status, 200)
-    assert.equal(JSON.parse((await readFile(path, 'utf8'))).idleMinutes, 45)
+    assert.deepEqual(JSON.parse(settings.body), { ok: true, idleMinutes: 45, language: 'en' })
+    const persistedSettings = JSON.parse(await readFile(path, 'utf8'))
+    assert.equal(persistedSettings.idleMinutes, 45)
+    assert.equal(persistedSettings.language, 'en')
+    const translatedStatus = await route(ctx, request('/auth-lock/status', { origin: undefined, cookie: changedCookie }))
+    assert.equal(JSON.parse(translatedStatus.body).language, 'en')
 
     const logout = await route(ctx, request('/auth-lock/logout', { method: 'POST', cookie: changedCookie, body: {} }))
     assert.equal(logout.status, 200)
