@@ -11,13 +11,13 @@
     "websocket",
     "security"
   ],
-  "homepage": "https://github.com/chenminken/dsh-auth-lock#readme",
+  "homepage": "https://github.com/imchenmin/dsh-auth-lock#readme",
   "bugs": {
-    "url": "https://github.com/chenminken/dsh-auth-lock/issues"
+    "url": "https://github.com/imchenmin/dsh-auth-lock/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/chenminken/dsh-auth-lock.git"
+    "url": "git+https://github.com/imchenmin/dsh-auth-lock.git"
   },
   "engines": {
     "node": "^22.19.0 || >=24.0.0"

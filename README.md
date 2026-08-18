@@ -3,8 +3,8 @@
 English | [中文](README.zh.md)
 
 [![DSH Plugin](https://img.shields.io/badge/DSH-Plugin-4D6BFE?style=flat-square)](https://github.com/topics/dsh-plugin)
-[![CI](https://img.shields.io/github/actions/workflow/status/chenminken/dsh-auth-lock/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/chenminken/dsh-auth-lock/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/chenminken/dsh-auth-lock?style=flat-square)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/imchenmin/dsh-auth-lock/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/imchenmin/dsh-auth-lock/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/imchenmin/dsh-auth-lock?style=flat-square)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24-339933?style=flat-square&logo=node.js&logoColor=white)](package.json)
 
 Host-side password authentication for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Web deployments. It applies one authentication policy to the DSH API, SSE, WebSockets, and server routes registered by third-party plugins.
@@ -64,13 +64,13 @@ DeepSeek Harness is evolving rapidly and may introduce compatibility-breaking ex
 ### GitHub
 
 ```sh
-dsh plugin --profile web add github:chenminken/dsh-auth-lock
+dsh plugin --profile web add github:imchenmin/dsh-auth-lock
 ```
 
 Pin a commit for production or long-lived deployments:
 
 ```sh
-dsh plugin --profile web add github:chenminken/dsh-auth-lock#COMMIT_SHA
+dsh plugin --profile web add github:imchenmin/dsh-auth-lock#COMMIT_SHA
 ```
 
 The repository contains prebuilt `lib/` files, so GitHub installation does not run `prepare` and does not require pnpm `allowBuilds` configuration.
@@ -285,7 +285,7 @@ rm "${DSH_HOME:-$HOME/.dsh}/auth-lock.json"
 ## Development
 
 ```sh
-git clone https://github.com/chenminken/dsh-auth-lock.git
+git clone https://github.com/imchenmin/dsh-auth-lock.git
 cd dsh-auth-lock
 npm test
 npm run check
