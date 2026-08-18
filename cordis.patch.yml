@@ -2,3 +2,6 @@
 - insert:
     - id: auth-lock
       name: dsh-auth-lock
+      config:
+        # Auth Lock UI language: zh or en. Defaults to Chinese.
+        language: zh

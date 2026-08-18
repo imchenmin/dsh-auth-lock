@@ -176,6 +176,8 @@ dsh plugin --profile web exec dsh-auth-lock-reset -- \
 ```yaml
 - id: auth-lock
   name: dsh-auth-lock
+  config:
+    language: zh
 ```
 
 可以在 Profile 的 `cordis.patch.yml` 中覆盖：
@@ -183,11 +185,15 @@ dsh plugin --profile web exec dsh-auth-lock-reset -- \
 ```yaml
 - id: auth-lock
   config:
+    # Auth Lock 界面语言：zh（默认）或 en
+    language: en
     # 自定义 Host 状态文件
     path: /absolute/path/auth-lock.json
     # TLS 在反向代理终止时，强制添加 Secure Cookie
     secureCookie: true
 ```
+
+`language` 只支持 `zh` 和 `en`，默认值为 `zh`（中文）。它控制 Auth Lock 登录页、锁定提示、快捷锁定标签、设置导航名称和独立设置项目。修改后需要重启 `dsh web`。
 
 默认状态文件：
 

@@ -176,6 +176,8 @@ The bundle inserts this Cordis row:
 ```yaml
 - id: auth-lock
   name: dsh-auth-lock
+  config:
+    language: zh
 ```
 
 Override it in the Profile `cordis.patch.yml`:
@@ -183,11 +185,15 @@ Override it in the Profile `cordis.patch.yml`:
 ```yaml
 - id: auth-lock
   config:
+    # Auth Lock UI language: zh (default) or en
+    language: en
     # Custom Host state file
     path: /absolute/path/auth-lock.json
     # Force Secure cookies when TLS terminates at a reverse proxy
     secureCookie: true
 ```
+
+`language` supports exactly `zh` and `en`; the default is `zh` (Chinese). It controls the Auth Lock login screen, lock guidance, quick-lock label, navigation label, and standalone Settings section. Restart `dsh web` after changing it.
 
 The default state file is:
 

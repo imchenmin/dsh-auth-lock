@@ -88,6 +88,7 @@ test('incompatible DSH stays available and exposes uninstall guidance', async ()
     assert.equal(status.status, 200)
     assert.deepEqual(JSON.parse(status.body), {
       compatible: false,
+      language: 'zh',
       configured: false,
       authenticated: false,
       idleMinutes: 10,
@@ -100,6 +101,24 @@ test('incompatible DSH stays available and exposes uninstall guidance', async ()
   }
 })
 
+test('Host exposes configured English UI language', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-language-'))
+  const ctx = new FakeContext()
+  try {
+    await apply(ctx, { path: join(root, 'auth.json'), language: 'en' })
+    const status = await route(ctx, request('/auth-lock/status', { origin: undefined }))
+    assert.equal(JSON.parse(status.body).language, 'en')
+  } finally {
+    await ctx.dispose()
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('Host rejects an unsupported UI language', async () => {
+  const ctx = new FakeContext()
+  await assert.rejects(() => apply(ctx, { language: 'fr' }), /language must be zh or en/)
+})
+
 test('Host setup, login, HTTP policy, settings, and logout', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-auth-lock-'))
   const path = join(root, 'auth.json')
@@ -108,7 +127,7 @@ test('Host setup, login, HTTP policy, settings, and logout', async () => {
     await apply(ctx, { path })
     const status = await route(ctx, request('/auth-lock/status', { origin: undefined }))
     assert.equal(status.status, 200)
-    assert.deepEqual(JSON.parse(status.body), { compatible: true, configured: false, authenticated: false, idleMinutes: 10 })
+    assert.deepEqual(JSON.parse(status.body), { compatible: true, language: 'zh', configured: false, authenticated: false, idleMinutes: 10 })
 
     const rejectedOrigin = await route(ctx, request('/auth-lock/setup', { method: 'POST', origin: 'https://evil.example', body: { password: '2468' } }))
     assert.equal(rejectedOrigin.status, 403)

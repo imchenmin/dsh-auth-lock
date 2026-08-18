@@ -8,6 +8,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Explicit `language: zh | en` plugin configuration, defaulting to Chinese, for all Auth Lock UI copy.
 - Bilingual zh/en runtime dictionaries and a standalone **Access Lock** section in the DSH Settings panel.
 - Separate English `README.md` and Chinese `README.zh.md` documentation.
 - Incompatible DSH builds remain bootable and show explicit inactive/uninstall guidance instead of failing the Web profile.
