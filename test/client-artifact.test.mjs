@@ -25,6 +25,7 @@ test('client artifact registers bilingual locale and a standalone settings secti
   assert.match(client, /languageLabel: "Interface language"/)
   assert.match(client, /React\.createElement\("select"/)
   assert.match(client, /JSON\.stringify\(\{ idleMinutes: idle, language \}\)/)
+  assert.match(client, /if \(next\.language !== language\) throw new Error\("language update requires Host restart"\)/)
   assert.equal(client.includes('onClick: close'), false)
   assert.equal(client.includes('}, "×"'), false)
 })
