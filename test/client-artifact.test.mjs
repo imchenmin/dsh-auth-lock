@@ -20,6 +20,8 @@ test('client artifact registers bilingual locale and a standalone settings secti
   assert.match(client, /id: "auth-lock"/)
   assert.match(client, /nav: "访问锁"/)
   assert.match(client, /nav: "Access Lock"/)
+  assert.equal(client.includes('onClick: close'), false)
+  assert.equal(client.includes('}, "×"'), false)
 })
 
 test('client artifact exposes incompatible-version uninstall guidance', () => {
